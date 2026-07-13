@@ -1,0 +1,14 @@
+{
+  "files": {
+    "main.css": "/static/css/main.2401a2a7.css",
+    "main.js": "/static/js/main.9b7640f1.js",
+    "static/media/lt_logo.png": "/static/media/lt_logo.bf469e140dc822ec3c8a.png",
+    "index.html": "/index.html",
+    "main.2401a2a7.css.map": "/static/css/main.2401a2a7.css.map",
+    "main.9b7640f1.js.map": "/static/js/main.9b7640f1.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.2401a2a7.css",
+    "static/js/main.9b7640f1.js"
+  ]
+}

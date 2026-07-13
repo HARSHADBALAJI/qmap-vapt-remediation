@@ -1,0 +1,281 @@
+
+> qmap_app@0.1.0 start
+> react-scripts start
+
+Starting the development server...
+
+Compiled with warnings.
+
+Failed to parse source map from 'D:\DOWNLOADS\6th sem\lnt_qmap+vapt\qmap_app v3 lateset admin intg\qmap_app v3 lateset admin intg\qmap_app\frontend\node_modules\html2pdf.js\dist\SVGPathData.module.js.map' file: Error: ENOENT: no such file or directory, open 'D:\DOWNLOADS\6th sem\lnt_qmap+vapt\qmap_app v3 lateset admin intg\qmap_app v3 lateset admin intg\qmap_app\frontend\node_modules\html2pdf.js\dist\SVGPathData.module.js.map'
+
+Critical dependency: the request of a dependency is an expression
+
+[eslint] 
+src\components\Common\ContextSwitcher.js
+  Line 110:9:  'email' is assigned a value but never used        no-unused-vars
+  Line 112:9:  'isDashboard' is assigned a value but never used  no-unused-vars
+
+src\context\AuditContext.js
+  Line 290:6:  React Hook useEffect has a missing dependency: 'fetchActiveDelegations'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  Line 300:6:  React Hook useEffect has a missing dependency: 'fetchActiveDelegations'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  Line 336:6:  React Hook useEffect has a missing dependency: 'fetchActiveDelegations'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src\pages\Admin\DelegationManagement.js
+  Line 8:24:   'X' is defined but never used                   no-unused-vars
+  Line 9:3:    'Filter' is defined but never used              no-unused-vars
+  Line 9:11:   'Shield' is defined but never used              no-unused-vars
+  Line 258:7:  'FormInput' is assigned a value but never used  no-unused-vars
+
+src\pages\Admin\HqFunctionManagement.js
+  Line 351:9:  'authHeader' is assigned a value but never used  no-unused-vars
+
+src\pages\Admin\UserManagement.js
+  Line 1:38:     'useCallback' is defined but never used            no-unused-vars
+  Line 7:41:     'Bell' is defined but never used                   no-unused-vars
+  Line 7:47:     'User' is defined but never used                   no-unused-vars
+  Line 7:53:     'LogOut' is defined but never used                 no-unused-vars
+  Line 12:9:     'Filter' is defined but never used                 no-unused-vars
+  Line 110:7:    'IconBtn' is assigned a value but never used       no-unused-vars
+  Line 129:7:    'NotifDot' is assigned a value but never used      no-unused-vars
+  Line 894:7:    'SkeletonCard' is assigned a value but never used  no-unused-vars
+  Line 1414:24:  Unnecessary escape character: \/                   no-useless-escape
+  Line 1450:24:  Unnecessary escape character: \/                   no-useless-escape
+  Line 1491:25:  Unnecessary escape character: \/                   no-useless-escape
+  Line 1526:9:   'loggedInRole' is assigned a value but never used  no-unused-vars
+
+src\pages\AuditPlan\index.js
+  Line 14:10:    'isProjectCoordinator' is defined but never used                                                               no-unused-vars
+  Line 288:7:    'AddRow' is assigned a value but never used                                                                    no-unused-vars
+  Line 294:7:    'AddInput' is assigned a value but never used                                                                  no-unused-vars
+  Line 304:7:    'AddBtn' is assigned a value but never used                                                                    no-unused-vars
+  Line 462:11:   'hqOptions' is assigned a value but never used                                                                 no-unused-vars
+  Line 462:22:   'hqFunctions' is assigned a value but never used                                                               no-unused-vars
+  Line 462:35:   'projectOptions' is assigned a value but never used                                                            no-unused-vars
+  Line 462:51:   'projects' is assigned a value but never used                                                                  no-unused-vars
+  Line 462:81:   'projectDepartments' is assigned a value but never used                                                        no-unused-vars
+  Line 462:101:  'monthOptions' is assigned a value but never used                                                              no-unused-vars
+  Line 462:115:  'months' is assigned a value but never used                                                                    no-unused-vars
+  Line 500:10:   'registeredAuditors' is assigned a value but never used                                                        no-unused-vars
+  Line 501:10:   'planLeadAuditor' is assigned a value but never used                                                           no-unused-vars
+  Line 502:10:   'planSupportAuditors' is assigned a value but never used                                                       no-unused-vars
+  Line 583:6:    React Hook useEffect has a missing dependency: 'fetchUnits'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src\pages\AuditSchedule\DownloadSchedulePreview.js
+  Line 83:9:  'getGrandTotal' is assigned a value but never used  no-unused-vars
+  Line 89:9:  'allLines' is assigned a value but never used       no-unused-vars
+
+src\pages\AuditSchedule\index.js
+  Line 75:10:   'selAuditors' is assigned a value but never used                                                                                                                                                                               no-unused-vars
+  Line 334:25:  'd' is assigned a value but never used                                                                                                                                                                                         no-unused-vars
+  Line 415:6:   React Hook useCallback has missing dependencies: 'hqNamesSet', 'isDeptUser', 'isHQFuncCoord', 'isHQFunctionAuditee', 'isPMViewOnly', 'isQMSCoord', 'role', and 'userUnit'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  Line 503:6:   React Hook React.useMemo has a missing dependency: 'scheduleType'. Either include it or remove the dependency array                                                                                                            react-hooks/exhaustive-deps
+  Line 545:11:  'uRoleLower' is assigned a value but never used                                                                                                                                                                                no-unused-vars
+  Line 553:19:  'month' is assigned a value but never used                                                                                                                                                                                     no-unused-vars
+  Line 635:6:   React Hook useCallback has a missing dependency: 'projsObj'. Either include it or remove the dependency array                                                                                                                  react-hooks/exhaustive-deps
+  Line 667:15:  'isHQFunction' is assigned a value but never used                                                                                                                                                                              no-unused-vars
+  Line 799:6:   React Hook useCallback has missing dependencies: 'MASTER_HQ', 'rawUserRole', and 'userUnit'. Either include them or remove the dependency array                                                                                react-hooks/exhaustive-deps
+  Line 801:9:   'handleDeleteAudit' is assigned a value but never used                                                                                                                                                                         no-unused-vars
+  Line 1409:6:  React Hook React.useMemo has missing dependencies: 'getMappedStatus', 'isHQFuncCoord', 'isHQFunctionAuditee', and 'projsObj'. Either include them or remove the dependency array                                               react-hooks/exhaustive-deps
+  Line 1673:9:  'renderSectionTotal' is assigned a value but never used                                                                                                                                                                        no-unused-vars
+  Line 1712:6:  React Hook React.useMemo has missing dependencies: 'filteredRows' and 'getMappedStatus'. Either include them or remove the dependency array                                                                                    react-hooks/exhaustive-deps
+
+src\pages\Auth\AuthPages.js
+  Line 8:8:    'ltLogo' is defined but never used                no-unused-vars
+  Line 9:10:   'useDynamicMasterData' is defined but never used  no-unused-vars
+  Line 129:7:  'Select' is assigned a value but never used       no-unused-vars
+
+src\pages\ConductingAudit\index.js
+  Line 1:47:     'useRef' is defined but never used                                                                                                                                                no-unused-vars
+  Line 11:26:    'isProjectCoordinator' is defined but never used                                                                                                                                  no-unused-vars
+  Line 11:68:    'getAllStakeholdersForAudit' is defined but never used                                                                                                                            no-unused-vars
+  Line 212:9:    'isInternalAudit' is assigned a value but never used                                                                                                                              no-unused-vars
+  Line 250:6:    React Hook useEffect has a missing dependency: 'effectiveRole'. Either include it or remove the dependency array                                                                  react-hooks/exhaustive-deps
+  Line 425:6:    React Hook useEffect has missing dependencies: 'closeout.mainAuditees', 'hqFunctions', 'opening.mainAuditees', and 'userMap'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  Line 650:13:   'sSlotUnit' is assigned a value but never used                                                                                                                                    no-unused-vars
+  Line 762:6:    React Hook useEffect has a missing dependency: 'selectedAudit'. Either include it or remove the dependency array                                                                  react-hooks/exhaustive-deps
+  Line 1072:9:   'closeAuditPermanently' is assigned a value but never used                                                                                                                        no-unused-vars
+  Line 1412:23:  'isHQProject' is assigned a value but never used                                                                                                                                  no-unused-vars
+
+src\pages\Dashboard\index.js
+  Line 96:10:   'canDo' is assigned a value but never used                 no-unused-vars
+  Line 96:178:  'deactivateDelegation' is assigned a value but never used  no-unused-vars
+
+src\pages\ReportGeneration\InternalReportBuilder.js
+  Line 133:6:   React Hook useEffect has a missing dependency: 'getAuditors'. Either include it or remove the dependency array                                                                                   react-hooks/exhaustive-deps
+  Line 219:6:   React Hook useEffect has a missing dependency: 'handleSave'. Either include it or remove the dependency array                                                                                    react-hooks/exhaustive-deps
+  Line 828:35:  Redundant alt attribute. Screen-readers already announce `img` tags as an image. You don’t need to use the words `image`, `photo,` or `picture` (or any specified custom words) in the alt prop  jsx-a11y/img-redundant-alt
+
+src\pages\ReportGeneration\InternalReportPreview.js
+  Line 33:12:  'savedPreview' is assigned a value but never used       no-unused-vars
+  Line 44:11:  'handleSavePreview' is assigned a value but never used  no-unused-vars
+
+src\pages\ReportGeneration\NCRReportPreview.js
+  Line 4:7:    'COLORS' is assigned a value but never used  no-unused-vars
+  Line 345:7:  'styles' is assigned a value but never used  no-unused-vars
+
+src\pages\ReportGeneration\ReportBuilder.js
+  Line 18:3:   'Plus' is defined but never used                                                                                no-unused-vars
+  Line 156:6:  React Hook useEffect has a missing dependency: 'getAuditors'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  Line 242:6:  React Hook useEffect has a missing dependency: 'handleSave'. Either include it or remove the dependency array   react-hooks/exhaustive-deps
+
+src\pages\ReportGeneration\ReportPreview.js
+  Line 37:10:  'savedPreview' is assigned a value but never used       no-unused-vars
+  Line 69:9:   'handleSavePreview' is assigned a value but never used  no-unused-vars
+
+src\pages\ReportGeneration\TrackingModule.js
+  Line 6:69:    'Briefcase' is defined but never used                                                                                       no-unused-vars
+  Line 14:8:    'ltLogo' is defined but never used                                                                                          no-unused-vars
+  Line 70:25:   Unnecessary escape character: \.                                                                                            no-useless-escape
+  Line 155:10:  'ncDownloadCount' is assigned a value but never used                                                                        no-unused-vars
+  Line 169:6:   React Hook React.useEffect has a missing dependency: 'handleSelectAudit'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  Line 883:36:  'isDeptEditable' is assigned a value but never used                                                                         no-unused-vars
+
+src\pages\ReportGeneration\index.js
+  Line 58:6:    React Hook useEffect has missing dependencies: 'effectiveRole', 'fetchAudits', 'isSuperAdmin', and 'navigate'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  Line 84:15:   'isInternalAudit' is assigned a value but never used                                                                                                               no-unused-vars
+  Line 149:6:   React Hook React.useCallback has missing dependencies: 'effectiveRole' and 'isSuperAdmin'. Either include them or remove the dependency array                      react-hooks/exhaustive-deps
+  Line 230:13:  'isHQProjectFlow' is assigned a value but never used                                                                                                               no-unused-vars
+  Line 518:25:  'isHQProjectFlow' is assigned a value but never used                                                                                                               no-unused-vars
+  Line 543:25:  'isHQProjectFlow' is assigned a value but never used                                                                                                               no-unused-vars
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+[1m[33mWARNING[39m[22m in [1m./node_modules/html2pdf.js/dist/html2pdf.js[39m[22m
+[1mModule Warning (from ./node_modules/source-map-loader/dist/cjs.js):
+[1m[31mFailed[39m[22m[1m to parse source map from 'D:\DOWNLOADS\6th sem\lnt_qmap+vapt\qmap_app v3 lateset admin intg\qmap_app v3 lateset admin intg\qmap_app\frontend\node_modules\html2pdf.js\dist\SVGPathData.module.js.map' file: [1m[31mError[39m[22m[1m: ENOENT: no such file or directory, open 'D:\DOWNLOADS\6th sem\lnt_qmap+vapt\qmap_app v3 lateset admin intg\qmap_app v3 lateset admin intg\qmap_app\frontend\node_modules\html2pdf.js\dist\SVGPathData.module.js.map'[39m[22m
+
+[1m[33mWARNING[39m[22m in [1m./node_modules/react-datepicker/dist/index.es.js[39m[22m [1m[32m150:16-44[39m[22m
+[1mCritical dependency: the request of a dependency is an expression[39m[22m
+
+[1m[33mWARNING[39m[22m in [1m[eslint] 
+src\components\Common\ContextSwitcher.js
+  Line 110:9:  'email' is assigned a value but never used        no-unused-vars
+  Line 112:9:  'isDashboard' is assigned a value but never used  no-unused-vars
+
+src\context\AuditContext.js
+  Line 290:6:  React Hook useEffect has a missing dependency: 'fetchActiveDelegations'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  Line 300:6:  React Hook useEffect has a missing dependency: 'fetchActiveDelegations'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  Line 336:6:  React Hook useEffect has a missing dependency: 'fetchActiveDelegations'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src\pages\Admin\DelegationManagement.js
+  Line 8:24:   'X' is defined but never used                   no-unused-vars
+  Line 9:3:    'Filter' is defined but never used              no-unused-vars
+  Line 9:11:   'Shield' is defined but never used              no-unused-vars
+  Line 258:7:  'FormInput' is assigned a value but never used  no-unused-vars
+
+src\pages\Admin\HqFunctionManagement.js
+  Line 351:9:  'authHeader' is assigned a value but never used  no-unused-vars
+
+src\pages\Admin\UserManagement.js
+  Line 1:38:     'useCallback' is defined but never used            no-unused-vars
+  Line 7:41:     'Bell' is defined but never used                   no-unused-vars
+  Line 7:47:     'User' is defined but never used                   no-unused-vars
+  Line 7:53:     'LogOut' is defined but never used                 no-unused-vars
+  Line 12:9:     'Filter' is defined but never used                 no-unused-vars
+  Line 110:7:    'IconBtn' is assigned a value but never used       no-unused-vars
+  Line 129:7:    'NotifDot' is assigned a value but never used      no-unused-vars
+  Line 894:7:    'SkeletonCard' is assigned a value but never used  no-unused-vars
+  Line 1414:24:  Unnecessary escape character: \/                   no-useless-escape
+  Line 1450:24:  Unnecessary escape character: \/                   no-useless-escape
+  Line 1491:25:  Unnecessary escape character: \/                   no-useless-escape
+  Line 1526:9:   'loggedInRole' is assigned a value but never used  no-unused-vars
+
+src\pages\AuditPlan\index.js
+  Line 14:10:    'isProjectCoordinator' is defined but never used                                                               no-unused-vars
+  Line 288:7:    'AddRow' is assigned a value but never used                                                                    no-unused-vars
+  Line 294:7:    'AddInput' is assigned a value but never used                                                                  no-unused-vars
+  Line 304:7:    'AddBtn' is assigned a value but never used                                                                    no-unused-vars
+  Line 462:11:   'hqOptions' is assigned a value but never used                                                                 no-unused-vars
+  Line 462:22:   'hqFunctions' is assigned a value but never used                                                               no-unused-vars
+  Line 462:35:   'projectOptions' is assigned a value but never used                                                            no-unused-vars
+  Line 462:51:   'projects' is assigned a value but never used                                                                  no-unused-vars
+  Line 462:81:   'projectDepartments' is assigned a value but never used                                                        no-unused-vars
+  Line 462:101:  'monthOptions' is assigned a value but never used                                                              no-unused-vars
+  Line 462:115:  'months' is assigned a value but never used                                                                    no-unused-vars
+  Line 500:10:   'registeredAuditors' is assigned a value but never used                                                        no-unused-vars
+  Line 501:10:   'planLeadAuditor' is assigned a value but never used                                                           no-unused-vars
+  Line 502:10:   'planSupportAuditors' is assigned a value but never used                                                       no-unused-vars
+  Line 583:6:    React Hook useEffect has a missing dependency: 'fetchUnits'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src\pages\AuditSchedule\DownloadSchedulePreview.js
+  Line 83:9:  'getGrandTotal' is assigned a value but never used  no-unused-vars
+  Line 89:9:  'allLines' is assigned a value but never used       no-unused-vars
+
+src\pages\AuditSchedule\index.js
+  Line 75:10:   'selAuditors' is assigned a value but never used                                                                                                                                                                               no-unused-vars
+  Line 334:25:  'd' is assigned a value but never used                                                                                                                                                                                         no-unused-vars
+  Line 415:6:   React Hook useCallback has missing dependencies: 'hqNamesSet', 'isDeptUser', 'isHQFuncCoord', 'isHQFunctionAuditee', 'isPMViewOnly', 'isQMSCoord', 'role', and 'userUnit'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  Line 503:6:   React Hook React.useMemo has a missing dependency: 'scheduleType'. Either include it or remove the dependency array                                                                                                            react-hooks/exhaustive-deps
+  Line 545:11:  'uRoleLower' is assigned a value but never used                                                                                                                                                                                no-unused-vars
+  Line 553:19:  'month' is assigned a value but never used                                                                                                                                                                                     no-unused-vars
+  Line 635:6:   React Hook useCallback has a missing dependency: 'projsObj'. Either include it or remove the dependency array                                                                                                                  react-hooks/exhaustive-deps
+  Line 667:15:  'isHQFunction' is assigned a value but never used                                                                                                                                                                              no-unused-vars
+  Line 799:6:   React Hook useCallback has missing dependencies: 'MASTER_HQ', 'rawUserRole', and 'userUnit'. Either include them or remove the dependency array                                                                                react-hooks/exhaustive-deps
+  Line 801:9:   'handleDeleteAudit' is assigned a value but never used                                                                                                                                                                         no-unused-vars
+  Line 1409:6:  React Hook React.useMemo has missing dependencies: 'getMappedStatus', 'isHQFuncCoord', 'isHQFunctionAuditee', and 'projsObj'. Either include them or remove the dependency array                                               react-hooks/exhaustive-deps
+  Line 1673:9:  'renderSectionTotal' is assigned a value but never used                                                                                                                                                                        no-unused-vars
+  Line 1712:6:  React Hook React.useMemo has missing dependencies: 'filteredRows' and 'getMappedStatus'. Either include them or remove the dependency array                                                                                    react-hooks/exhaustive-deps
+
+src\pages\Auth\AuthPages.js
+  Line 8:8:    'ltLogo' is defined but never used                no-unused-vars
+  Line 9:10:   'useDynamicMasterData' is defined but never used  no-unused-vars
+  Line 129:7:  'Select' is assigned a value but never used       no-unused-vars
+
+src\pages\ConductingAudit\index.js
+  Line 1:47:     'useRef' is defined but never used                                                                                                                                                no-unused-vars
+  Line 11:26:    'isProjectCoordinator' is defined but never used                                                                                                                                  no-unused-vars
+  Line 11:68:    'getAllStakeholdersForAudit' is defined but never used                                                                                                                            no-unused-vars
+  Line 212:9:    'isInternalAudit' is assigned a value but never used                                                                                                                              no-unused-vars
+  Line 250:6:    React Hook useEffect has a missing dependency: 'effectiveRole'. Either include it or remove the dependency array                                                                  react-hooks/exhaustive-deps
+  Line 425:6:    React Hook useEffect has missing dependencies: 'closeout.mainAuditees', 'hqFunctions', 'opening.mainAuditees', and 'userMap'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  Line 650:13:   'sSlotUnit' is assigned a value but never used                                                                                                                                    no-unused-vars
+  Line 762:6:    React Hook useEffect has a missing dependency: 'selectedAudit'. Either include it or remove the dependency array                                                                  react-hooks/exhaustive-deps
+  Line 1072:9:   'closeAuditPermanently' is assigned a value but never used                                                                                                                        no-unused-vars
+  Line 1412:23:  'isHQProject' is assigned a value but never used                                                                                                                                  no-unused-vars
+
+src\pages\Dashboard\index.js
+  Line 96:10:   'canDo' is assigned a value but never used                 no-unused-vars
+  Line 96:178:  'deactivateDelegation' is assigned a value but never used  no-unused-vars
+
+src\pages\ReportGeneration\InternalReportBuilder.js
+  Line 133:6:   React Hook useEffect has a missing dependency: 'getAuditors'. Either include it or remove the dependency array                                                                                   react-hooks/exhaustive-deps
+  Line 219:6:   React Hook useEffect has a missing dependency: 'handleSave'. Either include it or remove the dependency array                                                                                    react-hooks/exhaustive-deps
+  Line 828:35:  Redundant alt attribute. Screen-readers already announce `img` tags as an image. You don’t need to use the words `image`, `photo,` or `picture` (or any specified custom words) in the alt prop  jsx-a11y/img-redundant-alt
+
+src\pages\ReportGeneration\InternalReportPreview.js
+  Line 33:12:  'savedPreview' is assigned a value but never used       no-unused-vars
+  Line 44:11:  'handleSavePreview' is assigned a value but never used  no-unused-vars
+
+src\pages\ReportGeneration\NCRReportPreview.js
+  Line 4:7:    'COLORS' is assigned a value but never used  no-unused-vars
+  Line 345:7:  'styles' is assigned a value but never used  no-unused-vars
+
+src\pages\ReportGeneration\ReportBuilder.js
+  Line 18:3:   'Plus' is defined but never used                                                                                no-unused-vars
+  Line 156:6:  React Hook useEffect has a missing dependency: 'getAuditors'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  Line 242:6:  React Hook useEffect has a missing dependency: 'handleSave'. Either include it or remove the dependency array   react-hooks/exhaustive-deps
+
+src\pages\ReportGeneration\ReportPreview.js
+  Line 37:10:  'savedPreview' is assigned a value but never used       no-unused-vars
+  Line 69:9:   'handleSavePreview' is assigned a value but never used  no-unused-vars
+
+src\pages\ReportGeneration\TrackingModule.js
+  Line 6:69:    'Briefcase' is defined but never used                                                                                       no-unused-vars
+  Line 14:8:    'ltLogo' is defined but never used                                                                                          no-unused-vars
+  Line 70:25:   Unnecessary escape character: \.                                                                                            no-useless-escape
+  Line 155:10:  'ncDownloadCount' is assigned a value but never used                                                                        no-unused-vars
+  Line 169:6:   React Hook React.useEffect has a missing dependency: 'handleSelectAudit'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  Line 883:36:  'isDeptEditable' is assigned a value but never used                                                                         no-unused-vars
+
+src\pages\ReportGeneration\index.js
+  Line 58:6:    React Hook useEffect has missing dependencies: 'effectiveRole', 'fetchAudits', 'isSuperAdmin', and 'navigate'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  Line 84:15:   'isInternalAudit' is assigned a value but never used                                                                                                               no-unused-vars
+  Line 149:6:   React Hook React.useCallback has missing dependencies: 'effectiveRole' and 'isSuperAdmin'. Either include them or remove the dependency array                      react-hooks/exhaustive-deps
+  Line 230:13:  'isHQProjectFlow' is assigned a value but never used                                                                                                               no-unused-vars
+  Line 518:25:  'isHQProjectFlow' is assigned a value but never used                                                                                                               no-unused-vars
+  Line 543:25:  'isHQProjectFlow' is assigned a value but never used                                                                                                               no-unused-vars
+
+[39m[22m
+
+webpack compiled with [1m[33m3 warnings[39m[22m

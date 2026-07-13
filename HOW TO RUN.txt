@@ -1,0 +1,35 @@
+OPEN VS CODE -> FILE ->OPEN FOLDER-> DESKTOP-> QMAP_SHORTCUT->SELECT FOLDER
+
+BACKEND RUNNING
+1. OPEN A NEW TERMINAL =  START->COMMAND PROMPT -> ENTER
+PASTE THE BELOW COMMAND
+i) cd C:\Users\RBFDigital\Desktop\qmap_app (2)\qmap_app\backend
+ii) python -m venv env
+iii) python manage.py migrate
+iv) python manage.py runserver
+v) DONT CLOSE THIS TERMINAL OPEN NEW ONE = START ->COMMAND PROMPT
+
+FRONTEND RUNNING
+IN THE NEW TERMINAL
+PASTE THE BELOW COMMAND
+i) cd C:\Users\RBFDigital\Desktop\qmap_app (2)\qmap_app\frontend
+ii) npm install
+iii) npm start
+iv) browser will load wait u can see the login page 
+
+SIGN UP : 
+
+USERNAME : PASSWORDS USE ONLY BELOW
+
+i) HQ QA MANAGER = hqqamanageruser@gmail.com = Hqqamanager@123
+ii) Auditor = auditoruser1@gmail.com = Auditor@123
+iii) Auditee = 
+a) Function Hod = digitalhod@gmail.com = Digitalhod@123
+b) Function Coordinator = digitalcoordinator@gmail.com = Digitalcoordinator@123
+
+LOGIN LINK : http://localhost:3010/login
+
+3 WINDOWS = FIREFOX , 1 CHROME , 1 INCOGNITO 
+FIREFOX = digitalhod@gmail.com = Digitalhod@123 (AUDITEE)
+CHROME = hqqamanageruser@gmail.com = Hqqamanager@123 (HQ MANAGER)
+CHROME INCOGNITO = auditoruser1@gmail.com = Auditor@123 =(AUDITOR)

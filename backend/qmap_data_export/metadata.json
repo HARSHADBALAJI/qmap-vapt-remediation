@@ -1,0 +1,8 @@
+{
+  "export_date": "2026-06-19 11:14:20",
+  "db_file": "db.sqlite3",
+  "db_size_bytes": 1306624,
+  "django_used": true,
+  "media_included": true,
+  "instructions": "Copy this entire folder to the new VM, then run: python migrate_data.py --import"
+}

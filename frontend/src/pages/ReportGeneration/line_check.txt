@@ -1,0 +1,20 @@
+﻿                          <button 
+
+                            style={{ ...s.premiumBtn, background: '#10b981', padding: '16px 40px', fontSize: 18 }} 
+
+                            onClick={() => setAuditorAction('accept')}
+
+                          >
+
+                            <CheckCircle2 size={24} /> Accept Response
+
+                          </button>
+
+                          <button 
+
+                            style={{ ...s.premiumBtn, background: '#ef4444', padding: '16px 40px', fontSize: 18 }} 
+
+                            onClick={() => setAuditorAction('reject')}
+
+                          >
+
