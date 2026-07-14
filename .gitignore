@@ -1,0 +1,25 @@
+# ── Python ──
+__pycache__/
+*.pyc
+*.pyo
+*.log
+
+# ── Virtual environments ──
+.env/
+env/
+venv/
+
+# ── Django collectstatic output ──
+backend/staticfiles/
+
+# ── Frontend build artifacts ──
+backend/frontend_build/
+frontend/build/
+frontend/node_modules/
+
+# ── User uploaded media (copy manually between machines) ──
+backend/media/
+
+# ── OS ──
+.DS_Store
+Thumbs.db

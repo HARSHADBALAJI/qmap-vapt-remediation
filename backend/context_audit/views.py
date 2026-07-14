@@ -6,6 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import permissions
+from django.db import transaction
 from django.db.models import Q
 from accounts.permissions import IsSuperAdmin, IsHQManager, IsInternalQAManager, IsAuditor, IsAuditee, IsQAOrInternalManager, CanViewPersonnel
 from .sanitizer import sanitize_text, sanitize_json_value
@@ -346,7 +347,6 @@ class AuditPlanViewSet(viewsets.ModelViewSet):
             parts = str(month_to_remove).strip().split()
             if len(parts) >= 2:
                 m, y = parts[-2], parts[-1]
-                from django.db.models import Q
                 filter_q = Q(unit_name__in=units) | Q(unit_name__in=[u.lower() for u in units])
                 if unit_ids:
                     filter_q |= Q(business_unit_id__in=unit_ids)
@@ -436,10 +436,33 @@ class AuditPlanViewSet(viewsets.ModelViewSet):
         return super().destroy(request, *args, **kwargs)
 
 def _is_reviewer(user):
-    """Only Internal QA Manager (or Super Admin / HQ QA Manager) may set reviewer fields."""
+    """Global role check: user has a reviewer-level role."""
     if not hasattr(user, 'profile'):
         return False
     return user.profile.role in ('Super Admin', 'Internal QA Manager', 'HQ QA Manager')
+
+def _is_authorized_reviewer(user, slot):
+    """Check if user is an authorized reviewer for this specific audit slot.
+
+    - Super Admin / HQ QA Manager: global scope (reviewer for any slot).
+    - Internal QA Manager: must be assigned to the slot's business unit.
+    - All other roles (Auditor, Auditee): cannot act as reviewer.
+    """
+    if not hasattr(user, 'profile'):
+        return False
+    role = user.profile.role
+    if role in ('Super Admin', 'HQ QA Manager'):
+        return True
+    if role == 'Internal QA Manager':
+        bu = slot.business_unit
+        if bu is None:
+            return False
+        if UserContextProfile.objects.filter(user=user, unit=bu).exists():
+            return True
+        if ProjectAssignment.objects.filter(user=user, unit=bu).exists():
+            return True
+        return False
+    return False
 
 class AuditSlotViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
@@ -558,35 +581,49 @@ class AuditSlotViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['get', 'post'])
     def report_meta(self, request, pk=None):
-        slot = self.get_object()
-        
         if request.method == 'GET':
+            slot = self.get_object()
             try:
                 meta = slot.report_meta
                 serializer = AuditReportMetaSerializer(meta)
                 return Response(serializer.data)
             except AuditReportMeta.DoesNotExist:
                 return Response({})
-                
-        elif request.method == 'POST':
-            # ── Security: only reviewers may set reviewer-only fields ──
+
+        # ── POST: atomic create-or-update with row locking ──
+        slot = self.get_object()
+
+        REVIEWER_ONLY = {'reviewer_decision', 'reviewer_comments', 'is_sent_to_reviewer'}
+
+        with transaction.atomic():
+            # Lock the parent AuditSlot row to serialize concurrent
+            # create/update attempts on the OneToOne ReportMeta.
+            slot = AuditSlot.objects.select_for_update().get(pk=slot.pk)
+
             data = request.data.copy()
-            if not _is_reviewer(request.user):
-                REVIEWER_ONLY = {'reviewer_decision', 'reviewer_comments', 'is_sent_to_reviewer'}
-                if REVIEWER_ONLY & set(data.keys()):
-                    return Response(
-                        {'error': 'Only Internal QA Managers can modify reviewer-specific fields.'},
-                        status=403
-                    )
-            
-            # Create or update
             data['audit_slot'] = slot.id
+
+            # ── Authorization: check BEFORE any write ──
+            # Only an authorized reviewer (role + unit-scoped) may touch
+            # reviewer-only fields.
+            authorized = _is_authorized_reviewer(request.user, slot)
+            if not authorized and (REVIEWER_ONLY & set(data.keys())):
+                return Response(
+                    {'error': 'Only authorized reviewers can modify reviewer-specific fields.'},
+                    status=403
+                )
+
+            # ── Create-or-update inside the locked transaction ──
+            # The OneToOneField guarantees at most one ReportMeta per slot.
+            # We lock the existing row if present; otherwise a concurrent
+            # request that also sees DoesNotExist will block on the
+            # AuditSlot lock and avoid a duplicate IntegrityError.
             try:
-                meta = slot.report_meta
+                meta = AuditReportMeta.objects.select_for_update().get(audit_slot=slot)
                 serializer = AuditReportMetaSerializer(meta, data=data, partial=True)
             except AuditReportMeta.DoesNotExist:
                 serializer = AuditReportMetaSerializer(data=data)
-            
+
             if serializer.is_valid():
                 serializer.save()
                 return Response(serializer.data)
