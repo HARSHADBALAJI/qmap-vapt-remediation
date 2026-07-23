@@ -833,7 +833,7 @@ export default function AuditSchedule() {
   };
 
   const handleAssign = async () => {
-    const rawRole = localStorage.getItem("userRole");
+    const rawRole = rawUserRole;
     const isQAManger = rawRole === "HQ QA Manager" || rawRole === "Internal QA Manager";
 
     if (!isQAManger) {
@@ -1363,7 +1363,7 @@ export default function AuditSchedule() {
       }
 
       if (role === "auditee") {
-        const rawRole = localStorage.getItem("userRole");
+        const rawRole = rawUserRole;
         const isWideScope = (rawRole === "Project Manager (HQ Project)" || rawRole === "QMS Coordinator (HQ Project)");
 
         // Check if this row matches my Unit (for HO Functions / Internal Projects)
@@ -2271,7 +2271,11 @@ export default function AuditSchedule() {
 
                 <div style={{ background: "#f0fdf4", border: "1px solid #bcf0da", borderRadius: 10, padding: "12px 16px", display: "flex", gap: 10, alignItems: "center", marginBottom: 24 }}>
                   <span style={{ fontSize: 16 }}> </span>
-                  <span style={{ fontSize: 12, color: "#15803d", fontWeight: 500 }}>Notifications will be sent to the selected auditors' email and profile.</span>
+                  {(rawUserRole === "HQ QA Manager" || rawUserRole === "Internal QA Manager") ? (
+                    <span style={{ fontSize: 12, color: "#15803d", fontWeight: 500 }}>Auditors will be notified. They will set the proposed start and end dates after accepting.</span>
+                  ) : (
+                    <span style={{ fontSize: 12, color: "#15803d", fontWeight: 500 }}>Notifications will be sent to the selected auditors' email and profile.</span>
+                  )}
                 </div>
 
                 <div style={st.mBtns}>

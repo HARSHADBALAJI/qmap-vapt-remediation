@@ -156,7 +156,7 @@ export default function AuditWorkflow() {
   };
 
   const filteredModules = (() => {
-    const ownRole = (effectiveRole || localStorage.getItem('userRole') || '').toLowerCase();
+    const ownRole = (effectiveRole || '').toLowerCase();
     const isActingAsSA = activeDelegation && (effectiveRole || '').toLowerCase() === 'super admin';
     const isGenuineSA = isSuperAdmin && !activeDelegation;
 

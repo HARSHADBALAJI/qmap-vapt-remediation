@@ -104,30 +104,28 @@ const RoleOption = styled.div`
 `;
 
 export default function ContextSwitcher() {
-  const { availableContexts, activeContext, switchContext, switchRole, effectiveRole, loading } = useAudit();
+  const { availableContexts, activeContext, switchContext, switchRole, effectiveRole, userName: ctxUserName, loading } = useAudit();
   const [isOpen, setIsOpen] = React.useState(false);
   const location = useLocation();
-  const email = localStorage.getItem('userEmail') || "";
 
   const isDashboard = location.pathname.startsWith('/dashboard');
 
-  const storedRole = localStorage.getItem('userRole') || 'User';
-  const userName = localStorage.getItem('userName') || 'User';
-  const isSuperAdmin = (effectiveRole || storedRole).toLowerCase() === 'super admin';
-  const isHQQA = (effectiveRole || storedRole).toLowerCase().includes('hq qa manager');
+  const userName = ctxUserName || 'User';
+  const isSuperAdmin = (effectiveRole || '').toLowerCase() === 'super admin';
+  const isHQQA = (effectiveRole || '').toLowerCase().includes('hq qa manager');
 
   // --- DYNAMIC CHECKS ---
   const isSystemAuditor = availableContexts.some(ctx => ctx.base_role === 'auditor' || ctx.permissions?.includes('auditor'));
   const isQMSCoord = availableContexts.some(ctx => ctx.base_role === 'qms_coordinator');
   // If the user has any 'Contexts'assigned in the database,or they are on Internal QA Manager,they can switc
-  const canSwitchRoles = (storedRole === 'Internal Qa Manager' || effectiveRole === 'Internal QA Manager' || availableContexts.length > 0);
+  const canSwitchRoles = (effectiveRole === 'Internal QA Manager' || availableContexts.length > 0);
   const showDropdown = canSwitchRoles;
 
   if (loading) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', color: '#fff', textAlign: 'right', opacity: 0.7 }}>
         <span style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Loading...</span>
-        <span style={{ fontSize: '13px', fontWeight: 800 }}>{storedRole}</span>
+        <span style={{ fontSize: '13px', fontWeight: 800 }}>{effectiveRole || 'Loading...'}</span>
       </div>
     );
   }
@@ -137,7 +135,7 @@ export default function ContextSwitcher() {
     <LabelGroup>
       <UnitName>{userName || 'User'}</UnitName>
       <RoleTag>
-        {effectiveRole || storedRole}
+        {effectiveRole || 'Loading...'}
         {activeContext && activeContext.unit_name !== 'Global' && ` | ${activeContext.unit_name}`}
       </RoleTag>
     </LabelGroup>

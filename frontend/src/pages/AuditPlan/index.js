@@ -461,8 +461,8 @@ const selectStyles = {
 const AuditPlan = () => {
   const { hqOptions, hqFunctions, projectOptions, projects, projectDeptOptions, projectDepartments, monthOptions, months } = useDynamicMasterData();
   const navigate = useNavigate();
-  const { effectiveRole } = useAudit();
-  const rawRole = effectiveRole || localStorage.getItem('userRole') || '';
+  const { effectiveRole, userName: ctxUserName } = useAudit();
+  const rawRole = effectiveRole || '';
   const isSuperAdmin = rawRole === 'Super Admin';
   const [step, setStep] = useState(1);
   const [auditType, setAuditType] = useState('');
@@ -818,7 +818,7 @@ const AuditPlan = () => {
         </div>
         <HeaderRight>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', marginRight: 12 }}>
-            <span style={{ color: '#fff', fontSize: '0.85rem', fontWeight: 700, lineHeight: 1.2 }}>{localStorage.getItem('userName') || "Profile"}</span>
+            <span style={{ color: '#fff', fontSize: '0.85rem', fontWeight: 700, lineHeight: 1.2 }}>{ctxUserName || "Profile"}</span>
             <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.75rem', lineHeight: 1.2 }}>{rawRole || "User"}</span>
           </div>
           <HeaderBtn onClick={() => navigate('/dashboard')}>← Dashboard</HeaderBtn>
@@ -892,7 +892,7 @@ const AuditPlan = () => {
                   <button 
                     onClick={() => {
                       const rows = createdPlan.audit_type === 'hq' ? createdPlan.hq_functions : createdPlan.projects;
-                      navigate('/audit-schedule', { state: { highlightUnits: rows, highlightMonths: createdPlan.audit_months } });
+                      navigate('/assign-auditor', { state: { highlightUnits: rows, highlightMonths: createdPlan.audit_months } });
                     }}
                     style={{ flex: 2, padding: '14px', background: '#1d4ed8', color: '#fff', border: 'none', borderRadius: '12px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', boxShadow: '0 4px 12px rgba(29,78,216,0.3)' }}
                   >

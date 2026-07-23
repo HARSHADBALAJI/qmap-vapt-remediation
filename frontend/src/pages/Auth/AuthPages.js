@@ -160,6 +160,21 @@ const CaptchaLabel = styled.div`
   background: #e3f2fd;
   border-radius: 8px;
   text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+`;
+
+const RefreshBtn = styled.button`
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  color: #1565c0;
+  padding: 0 4px;
+  line-height: 1;
+  &:hover { color: #0d47a1; }
 `;
 
 const ServerError = styled.div`
@@ -249,12 +264,14 @@ export const LoginPage = () => {
   const [captchaRequired, setCaptchaRequired] = useState(false);
   const [captchaChallenge, setCaptchaChallenge] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaTokenId, setCaptchaTokenId] = useState('');
 
   const fetchCaptcha = async () => {
     try {
-      const res = await API.get('/captcha-challenge/');
+      const res = await API.get('/captcha-challenge/?context=login');
       setCaptchaChallenge(res.data.challenge);
       setCaptchaToken(res.data.token);
+      setCaptchaTokenId(res.data.token_id);
       setCaptchaRequired(true);
     } catch {
       setCaptchaChallenge('Security check unavailable. Please try again.');
@@ -306,32 +323,46 @@ export const LoginPage = () => {
       if (captchaRequired) {
         payload.captcha_answer = form.captcha_answer;
         payload.captcha_token = captchaToken;
+        payload.captcha_token_id = captchaTokenId;
       }
       const response = await API.post('/login/', payload);
-      
+      const token = response.data.token;
+
+      // Do NOT trust login response data — verify token server-side
+      localStorage.setItem('token', token);
+      let serverUser;
+      try {
+        const profileRes = await API.get('/profile/', {
+          headers: { Authorization: `Token ${token}` }
+        });
+        serverUser = profileRes.data;
+      } catch (_) {
+        localStorage.removeItem('token');
+        setServerError('Authentication failed. Please try again.');
+        return;
+      }
+
       setCaptchaRequired(false);
       setCaptchaChallenge('');
       setCaptchaToken('');
+      setCaptchaTokenId('');
       setForm({ ...form, captcha_answer: '' });
 
-      localStorage.setItem('token', response.data.token);
-      const dbRole = response.data.user.role;
-      const userEmail = response.data.user.email;
+      const dbRole = serverUser.role;
+      const userEmail = serverUser.email;
       const refinedRole = getRoleByEmail(userEmail, dbRole);
-      
-      localStorage.setItem('userRole', refinedRole);
+
       localStorage.setItem('isInternalQAManagerAccount', refinedRole.toLowerCase().includes('internal qa manager') ? 'true' : 'false');
       localStorage.setItem('userEmail', userEmail);
-      localStorage.setItem('userName', response.data.user.full_name || response.data.user.username);
-      localStorage.setItem('userUnit', response.data.user.unit_name || "");
-      if (response.data.user.unit_name) {
-        localStorage.setItem('backendUserUnit', response.data.user.unit_name);
+      localStorage.setItem('userName', serverUser.full_name || userEmail);
+      localStorage.setItem('userUnit', serverUser.unit_name || "");
+      if (serverUser.unit_name) {
+        localStorage.setItem('backendUserUnit', serverUser.unit_name);
       }
-      
-      // Sync context immediately
+
       await refreshContexts();
       switchRole(dbRole);
-      
+
       navigate('/dashboard');
     } catch (err) {
       const data = err.response?.data || {};
@@ -389,7 +420,10 @@ export const LoginPage = () => {
 
           {captchaRequired && (
             <InputWrapper>
-              <CaptchaLabel>{captchaChallenge}</CaptchaLabel>
+              <CaptchaLabel>
+                {captchaChallenge}
+                <RefreshBtn type="button" onClick={fetchCaptcha} title="Get new challenge">&#x21bb;</RefreshBtn>
+              </CaptchaLabel>
               <Input
                 type="text"
                 name="captcha_answer"
@@ -566,6 +600,24 @@ export const ForgotPasswordPage = () => {
   const [serverError, setServerError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
+  const [captchaRequired, setCaptchaRequired] = useState(false);
+  const [captchaChallenge, setCaptchaChallenge] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaTokenId, setCaptchaTokenId] = useState('');
+  const [captchaAnswer, setCaptchaAnswer] = useState('');
+  const [captchaAnswerError, setCaptchaAnswerError] = useState('');
+
+  const fetchCaptcha = async () => {
+    try {
+      const res = await API.get('/captcha-challenge/?context=password_reset');
+      setCaptchaChallenge(res.data.challenge);
+      setCaptchaToken(res.data.token);
+      setCaptchaTokenId(res.data.token_id);
+      setCaptchaRequired(true);
+    } catch {
+      setCaptchaChallenge('Security check unavailable. Please try again.');
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -573,18 +625,32 @@ export const ForgotPasswordPage = () => {
       setError('Please enter a valid email.');
       return;
     }
+    if (captchaRequired && !captchaAnswer.trim()) {
+      setCaptchaAnswerError('CAPTCHA answer is required.');
+      return;
+    }
 
     setLoading(true);
     setServerError('');
     setError('');
+    setCaptchaAnswerError('');
     try {
-      await API.post('/request-reset-email/', { email });
+      const payload = { email };
+      if (captchaRequired) {
+        payload.captcha_answer = captchaAnswer;
+        payload.captcha_token = captchaToken;
+        payload.captcha_token_id = captchaTokenId;
+      }
+      await API.post('/request-reset-email/', payload);
       setSuccessMsg('Check your email for the reset link!');
     } catch (err) {
       const apiMsg = err.response?.data?.message;
-      if (apiMsg) {
+      const status = err.response?.status;
+      if (status === 400 && !apiMsg) {
+        fetchCaptcha();
+      } else if (apiMsg) {
         setServerError(apiMsg);
-      } else if (err.response?.status === 500) {
+      } else if (status === 500) {
         setServerError('The server could not send the email. Please contact your administrator.');
       } else {
         setServerError('Failed to send reset email. Check your network and try again.');
@@ -618,6 +684,24 @@ export const ForgotPasswordPage = () => {
               />
               {error && <ErrorText>{error}</ErrorText>}
             </InputWrapper>
+            {captchaRequired && (
+              <InputWrapper>
+                <CaptchaLabel>
+                  {captchaChallenge}
+                  <RefreshBtn type="button" onClick={fetchCaptcha} title="Get new challenge">&#x21bb;</RefreshBtn>
+                </CaptchaLabel>
+                <Input
+                  type="text"
+                  placeholder="Your answer"
+                  value={captchaAnswer}
+                  onChange={(e) => { setCaptchaAnswer(e.target.value); setCaptchaAnswerError(''); }}
+                  $error={!!captchaAnswerError}
+                  disabled={loading}
+                  autoComplete="off"
+                />
+                {captchaAnswerError && <ErrorText>{captchaAnswerError}</ErrorText>}
+              </InputWrapper>
+            )}
             <SubmitButton type="submit" disabled={loading}>
               {loading ? 'Sending...' : 'Send Reset Link'}
             </SubmitButton>

@@ -48,7 +48,6 @@ export const LoginPage = () => {
       localStorage.setItem('token', response.data.token);
       const dbRole = response.data.user.role;
       
-      localStorage.setItem('userRole', dbRole);
       localStorage.setItem('userEmail', response.data.user.email);
       localStorage.setItem('userName', response.data.user.full_name || response.data.user.username);
       localStorage.setItem('userUnit', response.data.user.unit_name || "");

@@ -167,6 +167,25 @@ class AdminUserUpdateSerializer(serializers.Serializer):
 
         return instance
 
+    def _get_context_role(self, role):
+        mapping = {
+            'Super Admin': 'super_admin',
+            'HQ QA Manager': 'hq_qa_manager',
+            'Internal QA Manager': 'qms_coordinator',
+            'Auditor': 'auditor',
+            'Auditee': 'hod',
+        }
+        return mapping.get(role)
+
+    def _resolve_unit(self, unit_name):
+        if not (unit_name and unit_name.strip()):
+            return None
+        unit, _ = BusinessUnit.objects.get_or_create(
+            name=unit_name.strip(),
+            defaults={'unit_type': 'project'}
+        )
+        return unit
+
     def _sync_context_profile(self, user, role, unit_name):
         from context_audit.models import UserContextProfile
 

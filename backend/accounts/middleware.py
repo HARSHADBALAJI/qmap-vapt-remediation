@@ -1,3 +1,4 @@
+import os
 import re
 from urllib.parse import parse_qs, urlencode
 from django.shortcuts import redirect
@@ -12,10 +13,12 @@ class SecurityHeadersMiddleware:
     Pragma: HTTP/1.0 backward-compatible cache prevention.
     Expires: sets a past date so content is always considered stale.
     Permissions-Policy: restricts browser API access for defense in depth.
+    Strict-Transport-Security: added when IS_BEHIND_TLS_PROXY=true.
     """
 
     def __init__(self, get_response):
         self.get_response = get_response
+        self._behind_tls = os.environ.get('IS_BEHIND_TLS_PROXY', 'false').lower() == 'true'
 
     def __call__(self, request):
         response = self.get_response(request)
@@ -56,6 +59,10 @@ class SecurityHeadersMiddleware:
         # cross-origin requests only the origin is sent (no path/query).
         if 'Referrer-Policy' not in response:
             response['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+
+        # HSTS: only when deployed behind a TLS-terminating proxy
+        if self._behind_tls and 'Strict-Transport-Security' not in response:
+            response['Strict-Transport-Security'] = 'max-age=63072000; includeSubDomains; preload'
 
         return response
 

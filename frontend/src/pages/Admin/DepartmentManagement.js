@@ -362,7 +362,7 @@ export default function DepartmentManagement() {
         <HeaderTitle>Department Management</HeaderTitle>
         <HeaderRight>
           <IconBtn onClick={() => navigate('/dashboard')}><User size={18} /></IconBtn>
-          <IconBtn onClick={() => { localStorage.clear(); navigate('/login'); }}><LogOut size={18} /></IconBtn>
+          <IconBtn onClick={async () => { try { const t = localStorage.getItem('token'); if (t) await API.post('/logout/', {}, { headers: { Authorization: `Token ${t}` } }); } catch (_) {} localStorage.clear(); navigate('/login'); }}><LogOut size={18} /></IconBtn>
         </HeaderRight>
       </Header>
       <Content>

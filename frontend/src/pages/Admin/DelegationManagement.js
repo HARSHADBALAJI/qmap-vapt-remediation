@@ -13,6 +13,7 @@ import 'react-datepicker/dist/react-datepicker.css';
 import API from '../../api/axios';
 import SearchableUserSelect from '../../components/Common/SearchableUserSelect';
 import { getCachedUsers, invalidateUserCache } from '../../utils/userCache';
+import { useAudit } from '../../context/AuditContext';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(12px); }
@@ -361,6 +362,7 @@ const fmt = (d) => {
 
 export default function DelegationManagement() {
   const navigate = useNavigate();
+  const { userName: ctxUserName } = useAudit();
   const [delegations, setDelegations] = useState([]);
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState('');
@@ -585,9 +587,9 @@ export default function DelegationManagement() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.8rem' }}>
             <User size={14} style={{ marginRight: 4, verticalAlign: 'middle' }} />
-            {localStorage.getItem('userName') || 'Admin'}
+            {ctxUserName || localStorage.getItem('userName') || 'Admin'}
           </span>
-          <button onClick={() => { localStorage.clear(); navigate('/login'); }} style={{
+          <button onClick={async () => { try { const t = localStorage.getItem('token'); if (t) await API.post('/logout/', {}, { headers: { Authorization: `Token ${t}` } }); } catch (_) {} localStorage.clear(); navigate('/login'); }} style={{
             background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: 8,
             padding: '6px 12px', color: '#fff', cursor: 'pointer', fontSize: '0.8rem',
             display: 'flex', alignItems: 'center', gap: 6,

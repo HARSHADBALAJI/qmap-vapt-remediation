@@ -19,7 +19,7 @@ from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 from django.views.generic import TemplateView
-from django.http import JsonResponse
+from django.http import JsonResponse, Http404
 
 
 def server_error(request):
@@ -43,7 +43,14 @@ if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
-# Catch-all must be the absolute last route
+# Catch-all must be the absolute last route.
+# API paths that don't match any explicit pattern must return 404,
+# not fall through to the SPA TemplateView (which would 500 on missing template).
+def spa_catch_all(request, **kwargs):
+    if request.path.startswith('/api/') or request.path.startswith('/api'):
+        raise Http404
+    return TemplateView.as_view(template_name='index.html')(request, **kwargs)
+
 urlpatterns += [
-    re_path(r'^.*$', TemplateView.as_view(template_name='index.html')),
+    re_path(r'^.*$', spa_catch_all),
 ]

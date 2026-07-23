@@ -21,7 +21,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-9^w)h_dmuqc(q&%fn0veiybk$-b=4^zbdb!b7!o$6&7nm^*!-r'
+import os
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'django-insecure-9^w)h_dmuqc(q&%fn0veiybk$-b=4^zbdb!b7!o$6&7nm^*!-r'
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -89,10 +93,11 @@ DATABASES = {
     'default': {
         'ENGINE': 'mssql',
         'NAME': 'qmap_vapt_db',
-        'HOST': 'localhost\\SQLEXPRESS',
+        'HOST': 'DESKTOP-597JAPE',
         'OPTIONS': {
             'driver': 'ODBC Driver 17 for SQL Server',
             'trusted_connection': 'yes',
+            'TrustServerCertificate': 'yes',
         }
     }
 }
@@ -128,6 +133,20 @@ DATABASES = {
 CORS_ALLOW_ALL_ORIGINS = True
 
 # ──────────────────────────────────────────────
+# Cache — login rate limit uses file-based cache
+# so it persists across process boundaries
+# ──────────────────────────────────────────────
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    },
+    'login_rate_limit': {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': os.path.join(BASE_DIR, 'login_rate_limit_cache'),
+    },
+}
+
+# ──────────────────────────────────────────────
 # Cookie Security
 # ──────────────────────────────────────────────
 SESSION_COOKIE_HTTPONLY = True        # sessionid — not readable by JS
@@ -137,6 +156,26 @@ CSRF_COOKIE_SAMESITE = 'Lax'
 # Set Secure=True in production (HTTPS only):
 # SESSION_COOKIE_SECURE = True
 # CSRF_COOKIE_SECURE = True
+
+# ──────────────────────────────────────────────
+# Production TLS Security Settings
+# Enable these when deploying behind a TLS-terminating
+# reverse proxy (Nginx, Azure App Service, etc.)
+# Controlled by SECURE_PROXY_SSL_HEADER env var.
+# ──────────────────────────────────────────────
+IS_BEHIND_TLS_PROXY = os.environ.get('IS_BEHIND_TLS_PROXY', 'false').lower() == 'true'
+
+if IS_BEHIND_TLS_PROXY:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 63072000    # 2 years
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_BROWSER_XSS_FILTER = True
+    X_FRAME_OPTIONS = 'DENY'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
@@ -148,8 +187,9 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_THROTTLE_CLASSES': [],
     'DEFAULT_THROTTLE_RATES': {
-        'login': '30/min',
+        'login': '300/min',
         'reset_email': '5/min',
+        'captcha_challenge': '10/min',
         'create_business_unit_user': '10/min',
         'create_business_unit_ip': '20/min',
     },
@@ -159,7 +199,9 @@ REST_FRAMEWORK = {
 ACCOUNT_LOCKOUT_ATTEMPTS = 5
 ACCOUNT_LOCKOUT_DURATION_MINUTES = 15
 LOGIN_PROGRESSIVE_DELAY_BASE_SECONDS = 1.0
-LOGIN_CAPTCHA_THRESHOLD = 1  # Show CAPTCHA after this many failed attempts
+LOGIN_CAPTCHA_THRESHOLD = 3  # Show CAPTCHA after this many failed attempts
+LOGIN_IP_MAX_ATTEMPTS = 20   # Per-IP max login attempts within window
+LOGIN_IP_WINDOW_SECONDS = 600  # 10-minute sliding window for IP rate limit
 
 # Password reset email throttling
 RESET_EMAIL_COOLDOWN_SECONDS = 120  # Per-email cooldown (seconds)
@@ -244,7 +286,7 @@ LOGGING = {
     'disable_existing_loggers': False,
     'handlers': {
         'file': {
-            'level': 'ERROR',
+            'level': 'WARNING',
             'class': 'logging.FileHandler',
             'filename': os.path.join(BASE_DIR, 'django_error.log'),
         },
@@ -252,17 +294,22 @@ LOGGING = {
     'loggers': {
         'django': {
             'handlers': ['file'],
-            'level': 'ERROR',
+            'level': 'WARNING',
             'propagate': True,
         },
         'accounts': {
             'handlers': ['file'],
-            'level': 'ERROR',
+            'level': 'WARNING',
             'propagate': True,
+        },
+        'accounts.security': {
+            'handlers': ['file'],
+            'level': 'WARNING',
+            'propagate': False,
         },
         'context_audit': {
             'handlers': ['file'],
-            'level': 'ERROR',
+            'level': 'WARNING',
             'propagate': True,
         },
     },

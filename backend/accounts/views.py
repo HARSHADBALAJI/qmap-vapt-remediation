@@ -1,4 +1,4 @@
-import time, random
+import time, secrets, hmac, logging
 from datetime import date, timedelta
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
@@ -9,6 +9,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.utils import timezone
 from django.core.signing import TimestampSigner, SignatureExpired, BadSignature
+from django.core.cache import cache
 from .models import Delegation, Notification
 from django.core.mail import send_mail
 from django.contrib.auth.tokens import default_token_generator
@@ -23,34 +24,123 @@ from .serializers import (
 )
 from .permissions import CanViewPersonnel
 
+security_logger = logging.getLogger('accounts.security')
 
-def generate_captcha():
-    """Generate a math challenge and return challenge text + signed answer."""
-    a = random.randint(10, 99)
-    b = random.randint(10, 99)
+
+def get_client_ip(request):
+    """Extract client IP from X-Forwarded-For header or REMOTE_ADDR."""
+    xff = request.META.get('HTTP_X_FORWARDED_FOR')
+    if xff:
+        return xff.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', '0.0.0.0')
+
+
+def get_login_cache():
+    """Return the login rate-limit cache (file-backed for cross-process sharing)."""
+    from django.core.cache import caches
+    return caches['login_rate_limit']
+
+
+def check_ip_rate_limit(ip, max_attempts=None, window=None):
+    """Check per-IP rate limit using file-backed cache. Returns (allowed, retry_after_seconds)."""
+    if max_attempts is None:
+        max_attempts = getattr(settings, 'LOGIN_IP_MAX_ATTEMPTS', 20)
+    if window is None:
+        window = getattr(settings, 'LOGIN_IP_WINDOW_SECONDS', 600)
+
+    login_cache = get_login_cache()
+    key = f'login_ip_{ip}'
+    data = login_cache.get(key)
+    now = time.time()
+
+    if data is None:
+        login_cache.set(key, {'count': 1, 'window_start': now}, window)
+        return True, 0
+
+    count = data['count']
+    window_start = data['window_start']
+
+    if now - window_start > window:
+        login_cache.set(key, {'count': 1, 'window_start': now}, window)
+        return True, 0
+
+    if count >= max_attempts:
+        retry_after = int(window - (now - window_start)) + 1
+        return False, retry_after
+
+    data['count'] = count + 1
+    remaining_ttl = int(window - (now - window_start))
+    login_cache.set(key, data, max(remaining_ttl, 1))
+    return True, 0
+
+
+def check_account_lockout(profile):
+    """Check if account is locked. Returns (is_locked, retry_after_seconds)."""
+    if profile.locked_until and profile.locked_until > timezone.now():
+        retry_after = int((profile.locked_until - timezone.now()).total_seconds()) + 1
+        return True, retry_after
+    return False, 0
+
+
+def get_lockout_key(identifier):
+    """Get cache key for tracking progressive delay state per email."""
+    return f'login_delay_{identifier.lower()}'
+
+
+def generate_captcha(context='login'):
+    """Generate a math challenge tied to a specific endpoint context.
+    Returns challenge text, signed token, and a cache key for single-use enforcement."""
+    a = secrets.randbelow(90) + 10
+    b = secrets.randbelow(90) + 10
     answer = str(a + b)
     signer = TimestampSigner()
-    token = signer.sign(answer)
-    return {"challenge": f"What is {a} + {b}?", "token": token}
+    token = signer.sign(f'{context}:{answer}')
+    token_id = signer.sign(token)
+    cache.set(f'captcha_used_{token_id}', False, 300)
+    return {"challenge": f"What is {a} + {b}?", "token": token, "token_id": token_id}
 
 
-def validate_captcha(answer, token):
-    """Validate a CAPTCHA answer against its signed token (5 min expiry)."""
+def validate_captcha(answer, token, token_id=None, context='login'):
+    """Validate a CAPTCHA answer against its signed token (5 min expiry).
+    Enforces single-use via cache and ties token to a specific endpoint context."""
     if not answer or not token:
         return False
     signer = TimestampSigner()
     try:
-        expected = signer.unsign(token, max_age=300)
-        return answer.strip() == expected
+        expected_with_context = signer.unsign(token, max_age=300)
     except (SignatureExpired, BadSignature):
         return False
+    if ':' not in expected_with_context:
+        return False
+    token_context, expected = expected_with_context.split(':', 1)
+    if token_context != context:
+        return False
+    answer_correct = hmac.compare_digest(answer.strip(), expected)
+    if not answer_correct:
+        return False
+    if token_id:
+        use_key = f'captcha_used_{token_id}'
+        if cache.get(use_key) is None:
+            return False
+        cache.delete(use_key)
+    return True
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     permission_classes = (permissions.AllowAny,)
     serializer_class = RegisterSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
 
     def post(self, request, *args, **kwargs):
+        captcha_answer = request.data.get("captcha_answer", "")
+        captcha_token = request.data.get("captcha_token", "")
+        captcha_token_id = request.data.get("captcha_token_id", "")
+        if not validate_captcha(captcha_answer, captcha_token, captcha_token_id, context='register'):
+            return Response(
+                {"captcha_required": True, "message": "CAPTCHA verification failed."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         serializer = self.get_serializer(data=request.data)
         if serializer.is_valid():
             user = serializer.save()
@@ -71,37 +161,60 @@ class LoginView(generics.GenericAPIView):
         email = request.data.get("email", "")
         password = request.data.get("password", "")
         role = request.data.get("role")
+        client_ip = get_client_ip(request)
 
-        # Look up user and profile
+        # ── Per-IP rate limit (separate from account lockout) ──
+        ip_allowed, ip_retry = check_ip_rate_limit(client_ip)
+        if not ip_allowed:
+            security_logger.warning(
+                'IP rate limit exceeded: ip=%s email=%s', client_ip, email
+            )
+            return Response(
+                {"message": "Too many login attempts. Please try again later."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+                headers={'Retry-After': str(ip_retry)}
+            )
+
+        # ── Look up user and profile ──
+        GENERIC_MSG = "Invalid email or password."
         try:
             user_obj = User.objects.get(email=email)
             profile = user_obj.profile
         except (User.DoesNotExist, User.profile.RelatedObjectDoesNotExist):
-            # Fixed delay to prevent timing-based enumeration
             time.sleep(0.5)
+            security_logger.warning(
+                'Failed login (unknown email): ip=%s email=%s', client_ip, email
+            )
             return Response(
-                {"message": "Invalid email or password."},
+                {"message": GENERIC_MSG},
                 status=status.HTTP_401_UNAUTHORIZED
             )
 
-        # Check if account is temporarily locked
-        if profile.locked_until and profile.locked_until > timezone.now():
+        # ── Account lockout check ──
+        is_locked, lockout_retry = check_account_lockout(profile)
+        if is_locked:
+            security_logger.warning(
+                'Login blocked (account locked): ip=%s email=%s retry_after=%s',
+                client_ip, email, lockout_retry
+            )
             return Response(
-                {"message": "Invalid email or password."},
-                status=status.HTTP_423_LOCKED
+                {"message": GENERIC_MSG},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+                headers={'Retry-After': str(lockout_retry)}
             )
 
-        # CAPTCHA check: require CAPTCHA after threshold
+        # ── CAPTCHA check: require after threshold ──
         if profile.failed_login_attempts >= settings.LOGIN_CAPTCHA_THRESHOLD:
             captcha_answer = request.data.get("captcha_answer", "")
             captcha_token = request.data.get("captcha_token", "")
-            if not validate_captcha(captcha_answer, captcha_token):
+            captcha_token_id = request.data.get("captcha_token_id", "")
+            if not validate_captcha(captcha_answer, captcha_token, captcha_token_id, context='login'):
                 return Response(
-                    {"message": "Invalid email or password.", "captcha_required": True},
+                    {"message": GENERIC_MSG, "captcha_required": True},
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-        # Progressive delay: increase delay with each failed attempt
+        # ── Progressive delay ──
         if profile.failed_login_attempts > 0:
             delay = min(
                 profile.failed_login_attempts * settings.LOGIN_PROGRESSIVE_DELAY_BASE_SECONDS,
@@ -109,15 +222,26 @@ class LoginView(generics.GenericAPIView):
             )
             time.sleep(delay)
 
-        # Authenticate
+        # ── Authenticate ──
         user = authenticate(username=user_obj.username, password=password)
         if user:
             # Reset failed attempts on successful login
+            was_locked = profile.failed_login_attempts > 0
             profile.failed_login_attempts = 0
             profile.locked_until = None
             profile.last_failed_login = None
             profile.last_activity = timezone.now()
             profile.save(update_fields=['failed_login_attempts', 'locked_until', 'last_failed_login', 'last_activity'])
+
+            # Clear IP rate-limit counter on successful login
+            ip_key = f'login_ip_{client_ip}'
+            get_login_cache().delete(ip_key)
+
+            if was_locked:
+                security_logger.info(
+                    'Successful login after failures: ip=%s email=%s',
+                    client_ip, email
+                )
 
             user.last_login = timezone.now()
             user.save(update_fields=['last_login'])
@@ -127,18 +251,32 @@ class LoginView(generics.GenericAPIView):
                 "token": token.key
             })
 
-        # Failed login — increment counter and check lockout
+        # ── Failed login — increment counter and check lockout ──
         profile.failed_login_attempts += 1
         profile.last_failed_login = timezone.now()
+        locked_now = False
         if profile.failed_login_attempts >= settings.ACCOUNT_LOCKOUT_ATTEMPTS:
             profile.locked_until = timezone.now() + timedelta(
                 minutes=settings.ACCOUNT_LOCKOUT_DURATION_MINUTES
             )
+            locked_now = True
         profile.save(update_fields=[
             'failed_login_attempts', 'locked_until', 'last_failed_login'
         ])
 
-        resp = {"message": "Invalid email or password."}
+        if locked_now:
+            lockout_seconds = settings.ACCOUNT_LOCKOUT_DURATION_MINUTES * 60
+            security_logger.warning(
+                'Account locked after %d failures: ip=%s email=%s lockout_seconds=%d',
+                profile.failed_login_attempts, client_ip, email, lockout_seconds
+            )
+            return Response(
+                {"message": GENERIC_MSG},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+                headers={'Retry-After': str(lockout_seconds)}
+            )
+
+        resp = {"message": GENERIC_MSG}
         if profile.failed_login_attempts >= settings.LOGIN_CAPTCHA_THRESHOLD:
             resp["captcha_required"] = True
         return Response(resp, status=status.HTTP_401_UNAUTHORIZED)
@@ -146,9 +284,14 @@ class LoginView(generics.GenericAPIView):
 class CaptchaChallengeView(APIView):
     permission_classes = (permissions.AllowAny,)
     authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'captcha_challenge'
 
     def get(self, request):
-        return Response(generate_captcha())
+        context = request.query_params.get('context', 'login')
+        if context not in ('login', 'register', 'password_reset'):
+            context = 'login'
+        return Response(generate_captcha(context))
 
 class ProfileView(generics.RetrieveUpdateAPIView):
     permission_classes = (permissions.IsAuthenticated,)
@@ -234,8 +377,6 @@ class RequestPasswordResetEmail(APIView):
         return super().handle_exception(exc)
 
     def post(self, request):
-        from django.core.cache import cache
-
         email = request.data.get('email', '')
 
         # Per-email cooldown
@@ -259,7 +400,8 @@ class RequestPasswordResetEmail(APIView):
         if req_count >= settings.RESET_EMAIL_CAPTCHA_THRESHOLD:
             captcha_answer = request.data.get("captcha_answer", "")
             captcha_token = request.data.get("captcha_token", "")
-            if not validate_captcha(captcha_answer, captcha_token):
+            captcha_token_id = request.data.get("captcha_token_id", "")
+            if not validate_captcha(captcha_answer, captcha_token, captcha_token_id, context='password_reset'):
                 return Response(
                     {'message': GENERIC_MSG},
                     status=status.HTTP_400_BAD_REQUEST
@@ -339,39 +481,66 @@ class ResetPasswordConfirm(APIView):
 
         return Response({'message': 'Password has been reset successfully. You can now log in with your new password.'}, status=status.HTTP_200_OK)
 
+def _get_authorized_user_ids(user, role):
+    """Return set of user IDs the requesting user is authorized to see, based on
+    business-unit assignments (UserContextProfile / ProjectAssignment) and
+    AuditSlot relationships."""
+    from .models import UserProfile
+    from context_audit.models import UserContextProfile, ProjectAssignment, AuditSlot
+
+    if role in ('Super Admin', 'HQ QA Manager'):
+        return None  # None means unrestricted
+
+    unit_ids = set()
+
+    # 1. Units from context profiles
+    unit_ids.update(
+        UserContextProfile.objects.filter(
+            user=user, unit__isnull=False
+        ).values_list('unit_id', flat=True)
+    )
+
+    # 2. Units from project assignments
+    unit_ids.update(
+        ProjectAssignment.objects.filter(
+            user=user, unit__isnull=False
+        ).values_list('unit_id', flat=True)
+    )
+
+    # 3. Units from AuditSlot assignments (auditor names stored as strings)
+    user_email = user.email.lower()
+    user_full_name = (user.profile.full_name or '').strip().lower()
+    slot_unit_ids = set()
+    for slot in AuditSlot.objects.filter(is_active=True).exclude(business_unit__isnull=True):
+        auditor_names = [a.strip().lower() for a in (slot.auditor or []) if isinstance(a, str)]
+        if user_email in auditor_names or user_full_name in auditor_names:
+            slot_unit_ids.add(slot.business_unit_id)
+    unit_ids.update(slot_unit_ids)
+
+    if not unit_ids:
+        return set()  # empty = no access
+
+    # Collect all user IDs present in those units via either table
+    ucp_ids = UserContextProfile.objects.filter(
+        unit_id__in=unit_ids
+    ).values_list('user_id', flat=True)
+    pa_ids = ProjectAssignment.objects.filter(
+        unit_id__in=unit_ids
+    ).values_list('user_id', flat=True)
+    return set(list(ucp_ids) + list(pa_ids))
+
+
 class AuditorListView(APIView):
     permission_classes = (permissions.IsAuthenticated, CanViewPersonnel)
 
     def get(self, request):
         from .models import UserProfile
-        from context_audit.models import UserContextProfile, ProjectAssignment
         role = request.user.profile.role
-        auditor_profiles = UserProfile.objects.filter(role__in=['Auditor', 'Internal QA Manager'])
+        auditor_profiles = UserProfile.objects.select_related('user').filter(role__in=['Auditor', 'Internal QA Manager'])
 
-        # Super Admin and HQ QA Manager have global scope — see all
-        # Other roles are scoped to their business units
-        if role not in ('Super Admin', 'HQ QA Manager'):
-            user_unit_ids = list(UserContextProfile.objects.filter(
-                user=request.user, unit__isnull=False
-            ).values_list('unit_id', flat=True).distinct())
-
-            # Fallback: if no UserContextProfile, use ProjectAssignment (matching my_contexts logic)
-            if not user_unit_ids:
-                user_unit_ids = list(ProjectAssignment.objects.filter(
-                    user=request.user, unit__isnull=False
-                ).values_list('unit_id', flat=True).distinct())
-
-            if user_unit_ids:
-                ucp_user_ids = UserContextProfile.objects.filter(
-                    unit_id__in=user_unit_ids
-                ).values_list('user_id', flat=True).distinct()
-                pa_user_ids = ProjectAssignment.objects.filter(
-                    unit_id__in=user_unit_ids
-                ).values_list('user_id', flat=True).distinct()
-                authorized_user_ids = set(list(ucp_user_ids) + list(pa_user_ids))
-                auditor_profiles = auditor_profiles.filter(user_id__in=list(authorized_user_ids))
-            else:
-                auditor_profiles = auditor_profiles.none()
+        authorized_ids = _get_authorized_user_ids(request.user, role)
+        if authorized_ids is not None:
+            auditor_profiles = auditor_profiles.filter(user_id__in=list(authorized_ids))
 
         data = [{
             'email': p.user.email,
@@ -384,34 +553,12 @@ class AuditeeListView(APIView):
 
     def get(self, request):
         from .models import UserProfile
-        from context_audit.models import UserContextProfile, ProjectAssignment
         role = request.user.profile.role
-        auditee_profiles = UserProfile.objects.filter(role='Auditee')
+        auditee_profiles = UserProfile.objects.select_related('user').filter(role='Auditee')
 
-        # Super Admin and HQ QA Manager have global scope — see all
-        # Other roles are scoped to their business units
-        if role not in ('Super Admin', 'HQ QA Manager'):
-            user_unit_ids = list(UserContextProfile.objects.filter(
-                user=request.user, unit__isnull=False
-            ).values_list('unit_id', flat=True).distinct())
-
-            # Fallback: if no UserContextProfile, use ProjectAssignment (matching my_contexts logic)
-            if not user_unit_ids:
-                user_unit_ids = list(ProjectAssignment.objects.filter(
-                    user=request.user, unit__isnull=False
-                ).values_list('unit_id', flat=True).distinct())
-
-            if user_unit_ids:
-                ucp_user_ids = UserContextProfile.objects.filter(
-                    unit_id__in=user_unit_ids
-                ).values_list('user_id', flat=True).distinct()
-                pa_user_ids = ProjectAssignment.objects.filter(
-                    unit_id__in=user_unit_ids
-                ).values_list('user_id', flat=True).distinct()
-                authorized_user_ids = set(list(ucp_user_ids) + list(pa_user_ids))
-                auditee_profiles = auditee_profiles.filter(user_id__in=list(authorized_user_ids))
-            else:
-                auditee_profiles = auditee_profiles.none()
+        authorized_ids = _get_authorized_user_ids(request.user, role)
+        if authorized_ids is not None:
+            auditee_profiles = auditee_profiles.filter(user_id__in=list(authorized_ids))
 
         data = [{
             'email': p.user.email,

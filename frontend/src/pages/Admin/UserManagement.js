@@ -16,6 +16,7 @@ import 'react-datepicker/dist/react-datepicker.css';
 import API from '../../api/axios';
 import SearchableUserSelect from '../../components/Common/SearchableUserSelect';
 import { invalidateUserCache } from '../../utils/userCache';
+import { useAudit } from '../../context/AuditContext';
 
 const fadeIn = keyframes`
   from { opacity: 0; transform: translateY(12px); }
@@ -1057,6 +1058,7 @@ const roleColors = {
 
 export default function UserManagement() {
   const navigate = useNavigate();
+  const { userName: ctxUserName } = useAudit();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -1522,8 +1524,7 @@ export default function UserManagement() {
 
   const isFiltered = search || roleFilter || statusFilter;
 
-  const loggedInName = localStorage.getItem('userName') || 'Admin';
-  const loggedInRole = localStorage.getItem('userRole') || 'Super Admin';
+  const loggedInName = ctxUserName || localStorage.getItem('userName') || 'Admin';
 
   return (
     <Page>
@@ -2101,7 +2102,7 @@ export default function UserManagement() {
                           </PreviewTitle>
                           <PreviewRow>
                             <PreviewLabel>Delegator:</PreviewLabel>
-                            <PreviewValue>{localStorage.getItem('userName') || 'Admin'}</PreviewValue>
+                            <PreviewValue>{ctxUserName || localStorage.getItem('userName') || 'Admin'}</PreviewValue>
                           </PreviewRow>
                           <PreviewRow>
                             <PreviewLabel>Delegate:</PreviewLabel>
@@ -2346,7 +2347,7 @@ export default function UserManagement() {
                           </PreviewTitle>
                           <PreviewRow>
                             <PreviewLabel>Delegator:</PreviewLabel>
-                            <PreviewValue>{localStorage.getItem('userName') || 'Admin'}</PreviewValue>
+                            <PreviewValue>{ctxUserName || localStorage.getItem('userName') || 'Admin'}</PreviewValue>
                           </PreviewRow>
                           <PreviewRow>
                             <PreviewLabel>Delegate:</PreviewLabel>
